@@ -4,3 +4,6 @@ articles/*
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+
+# Local experiments before the Silverbox benchmark
+/.local-archive/
