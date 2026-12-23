@@ -42,3 +42,27 @@ uv run --locked python -m silverbox.baselines --test
 | NARX | 1,019 | 1,086 | 1,812 | 1,072 |
 
 Это воспроизведение предварительной проверки фиксированных моделей. Подбор новых моделей проводится по валидации. После загрузки данных тесты проверяют в том числе эти три тестовые ошибки и повторный прогноз из сохранённых коэффициентов.
+
+## История запусков в MLflow
+
+Для локального трекинга добавьте зависимость `tracking` и флаг `--track`. Запускать сервер перед обучением не требуется.
+
+```bash
+uv run --locked --extra tracking python -m silverbox.baselines --track
+uv run --locked --extra tracking python -m silverbox.baselines --track --test
+uv run --locked --extra tracking pytest -q
+uv run --locked --extra tracking mlflow ui --backend-store-uri sqlite:///.mlflow/runs.db --host 127.0.0.1 --port 5000
+```
+
+В [локальном интерфейсе](http://127.0.0.1:5000) откройте эксперимент `silverbox`. На каждую модель и этап создаётся отдельный запуск с версией Git, контрольной суммой записи, длинами выборки и инициализации, временем подгонки и метриками. Файл JSON с коэффициентами сохраняется как артефакт. При повторном запуске история остаётся в `.mlflow/`. Сравнивайте модели по метрике `rmse_mv_validation` у запусков с тегом `stage=validation`.
+
+Для восстановления коэффициентов сохраните JSON и используйте конструктор модели.
+
+```python
+import json
+from pathlib import Path
+from silverbox.models import ARX
+
+result = json.loads(Path("results/baselines/validation_narx.json").read_text())
+model = ARX(**result["weights"])
+```

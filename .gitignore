@@ -11,3 +11,5 @@ __pycache__/
 /data/raw/
 .pytest_cache/
 /results/baselines/
+/.mlflow/
+/mlruns/

@@ -9,6 +9,11 @@ dependencies = [
     "scipy>=1.18.1",
 ]
 
+[project.optional-dependencies]
+tracking = [
+    "mlflow>=3.17,<4",
+]
+
 [dependency-groups]
 dev = [
     "ipykernel>=7.4.0",
