@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Активный рой · D’Orsogna</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:20px;max-width:970px;background:#f4f6f7;color:#172c40;font:16px/1.45 system-ui}h1{font-size:25px;margin:0}small,p{color:#486176}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}select,button{padding:9px;border:1px solid #becbd4;background:white;border-radius:8px;font:inherit;color:inherit;max-width:100%}button{background:#154f67;color:white;min-width:105px}main{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;margin:15px 0}article{background:white;border-radius:14px;padding:14px;min-width:0}canvas{width:100%;display:block}input{width:100%;accent-color:#154f67}b,output{font-variant-numeric:tabular-nums}p{font-size:14px;margin:9px 0}details{margin-top:16px}#legend{color:#0e716f}#rot{color:#af4d1f}@media(max-width:680px){main{grid-template-columns:1fr}body{padding:10px}h1{font-size:21px}}
+</style>
+<header><div><h1>Активный рой</h1><small>Модель D’Orsogna · старт 42</small></div><select aria-label="Сценарий" id="case"></select></header>
+<main><article><div class="row"><b>Относительно центра масс</b><small id="span"></small></div>
+<canvas id="field" width="800" height="800" aria-label="Частицы и направления скоростей"></canvas>
+<small>Стрелки показывают направление скорости в лабораторной системе. Масштаб меняется.</small></article>
+<article><div class="row"><b id="legend">Поляризация</b><output id="pol"></output></div>
+<div class="row"><b id="rot">Вращение со знаком</b><output id="spin"></output></div>
+<canvas id="curves" width="800" height="310" aria-label="Поляризация и вращение от начала до конца"></canvas>
+<div class="row"><b>Среднеквадратичный радиус</b><output id="rad"></output></div>
+<canvas id="radius" width="800" height="250" aria-label="Радиус за весь расчёт"></canvas>
+<small>Поляризация около 1 означает общий курс. Вращение около ±1 означает движение по касательной в одну сторону.</small></article></main>
+<article>
+<div class="row"><button id="run">▶ Пуск</button><b id="time"></b>
+<select id="speed" aria-label="Единиц времени в секунду"><option value="1">1 ед./с</option><option value="5" selected>5 ед./с</option><option value="20">20 ед./с</option></select></div>
+<input type="range" min="0" max="3000" value="200" id="frame" aria-label="Время">
+<div class="row"><small>0</small><small>100</small><small>200</small><small>300</small></div>
+</article>
+<details><summary>Параметры и ограничения</summary>
+<p>Первые шесть запусков используют Cₐ = 0,5, Cᵣ = 1, ℓₐ = 3, ℓᵣ = 0,5, α = 1,6, β = 0,5. Силы суммируются без деления на N. Остальные варианты меняют один указанный параметр или умножают обе амплитуды на 4. Начальные направления заданы с небольшими случайными возмущениями.</p>
+<p>Цвет стрелки задаётся знаком вращения вокруг текущего центра масс. При поступательном движении два цвета сами по себе не доказывают встречного вращения. Время модельное, кадры сохранены через 0,1. При воспроизведении на высокой скорости возможен стробоскопический эффект.</p>
+</details>
+<script>
+const data=DATA_HERE;
+const $=id=>document.getElementById(id),sel=$('case'),slider=$('frame'),button=$('run')
+data.forEach((v,i)=>sel.add(new Option(v.name,i)))
+let current,samples,start,base,playing=false,raf
+function load(){
+ current=data[+sel.value]
+ samples=new DataView(Uint8Array.from(atob(current.frames),c=>c.charCodeAt(0)).buffer)
+ draw()
+}
+function plot(id,cols,min,max,i){
+ const c=$(id),g=c.getContext('2d'),h=c.height-65
+ g.clearRect(0,0,800,c.height)
+ g.font='24px system-ui';g.fillStyle='#486176'
+ const y=v=>20+h*(max-v)/(max-min),x=k=>84+668*k/3000
+ for(const v of [max,(min+max)/2,min]){
+ g.fillText(String(+v.toFixed(2)),2,y(v)+8)
+ g.strokeStyle='#d5dee4';g.lineWidth=2;g.beginPath();g.moveTo(84,y(v));g.lineTo(752,y(v));g.stroke()}
+ for(let k=0;k<=3000;k+=1000)g.fillText(k/10,x(k)-10,h+55)
+ for(const j of cols){
+ g.strokeStyle=['#0e716f','#bc5726','','#455caa'][j];g.lineWidth=3.5;g.beginPath()
+ current.m.forEach((row,k)=>g.lineTo(x(k),y(row[j])));g.stroke()}
+ g.strokeStyle='#152a3a';g.lineWidth=2;g.beginPath();g.moveTo(x(i),12);g.lineTo(x(i),h+26);g.stroke()
+}
+function draw(){
+ const i=+slider.value,[p,s,a,r,l]=current.m[i],n=current.n
+ const g=$('field').getContext('2d')
+ g.clearRect(0,0,800,800);g.fillStyle='#e3e9ee';g.fillRect(399,0,2,800);g.fillRect(0,399,800,2)
+ for(let k=0;k<n;k++){
+ const v=j=>samples.getInt16(((i*n+k)*3+j)*2,true)/32767
+ const x=v(0),y=v(1),theta=v(2)*Math.PI
+ g.save();g.translate(400+400*x,400-400*y);g.rotate(-theta)
+ g.fillStyle=x*Math.sin(theta)>y*Math.cos(theta)?'#0e716f':'#bc5726'
+ g.beginPath();g.moveTo(19,0);g.lineTo(-10,9);g.lineTo(-5,0);g.lineTo(-10,-9);g.closePath();g.fill();g.restore()
+ }
+ $('time').textContent='t = '+(i/10).toFixed(1)
+ $('span').textContent='Оси ±'+l.toFixed(1)
+ $('pol').textContent=p.toFixed(3);$('spin').textContent=s.toFixed(3);$('rad').textContent=r.toFixed(2)
+ plot('curves',[0,1],-1,1,i);plot('radius',[3],0,current.top,i)
+}
+data.forEach(o=>o.top=Math.ceil(Math.max(...o.m.map(r=>r[3]))))
+function stop(){playing=false;cancelAnimationFrame(raf);button.textContent='▶ Пуск'}
+function tick(t){slider.value=base+Math.round((t-start)*.01*+$('speed').value);draw();if(+slider.value>=3000)stop();else raf=requestAnimationFrame(tick)}
+function resetClock(){start=performance.now();base=+slider.value}
+button.onclick=()=>{if(playing)return stop();if(+slider.value===3000)slider.value=0;resetClock();playing=true;button.textContent='Ⅱ Пауза';raf=requestAnimationFrame(tick)}
+slider.oninput=()=>{stop();draw()};$('speed').onchange=resetClock;sel.onchange=()=>{stop();load()};load()
+</script></html>
