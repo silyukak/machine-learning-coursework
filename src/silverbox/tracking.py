@@ -63,3 +63,14 @@ def log_result(path: Path, result: dict, root: Path = Path(".mlflow"), *,
         raise
     client.set_terminated(run_id)
     return run_id
+
+
+def start_run(name, tags, root=Path(".mlflow")):
+    root = root.resolve()
+    root.mkdir(exist_ok=True, parents=True)
+    client = MlflowClient(tracking_uri=f"sqlite:///{root / 'runs.db'}")
+    experiment = client.get_experiment_by_name("silverbox")
+    eid = experiment.experiment_id if experiment else client.create_experiment(
+        "silverbox", artifact_location=(root / "artifacts").as_uri())
+    run = client.create_run(eid, run_name=name, tags={**tags, "mlflow.source.git.commit": _revision()})
+    return client, run.info.run_id

@@ -162,3 +162,17 @@ def test_cuda_training_when_requested(tmp_path):
     assert first["history"] == run(tmp_path / "cuda-b", config)["history"]
     loaded = load_best(Gain(), tmp_path / "cuda-a")
     assert loaded.weight.isfinite()
+
+
+def test_failure_tracked(tmp_path, monkeypatch):
+    mlflow = pytest.importorskip("mlflow")
+    monkeypatch.chdir(tmp_path)
+    record = signal()
+    record.y[:] = np.nan
+    with pytest.raises(FloatingPointError):
+        train_windows(Gain, record, CONFIG, tmp_path / "nan", model_name="gain",
+                      model_config={}, data_sha256="fixture", track=True)
+    client = mlflow.MlflowClient(tracking_uri=f"sqlite:///{tmp_path}/.mlflow/runs.db")
+    run = client.get_run((tmp_path / "nan/run_id.txt").read_text())
+    assert run.info.status == "FAILED"
+    assert run.data.tags["error"]
