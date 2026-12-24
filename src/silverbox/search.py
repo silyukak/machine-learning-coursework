@@ -26,16 +26,31 @@ def run_trials(
     *,
     data_sha256: str,
     track: bool = False,
+    resume: bool = False,
 ) -> list[dict]:
     """Сохранить план до старта. При численной расходимости перейти к следующей пробе."""
     plan = list(trials)
     if not plan:
         raise ValueError("Пустой список конфигураций")
     manifest = json.dumps([asdict(t) for t in plan], indent=2, allow_nan=False)
-    directory.mkdir(parents=True, exist_ok=False)
-    (directory / "plan.json").write_text(manifest)
     results = []
-    for index, trial in enumerate(plan):
+    if resume:
+        if (directory / "plan.json").read_text() != manifest:
+            raise ValueError("План серии изменился")
+        log = directory / "summary.jsonl"
+        if log.exists():
+            results = [json.loads(line) for line in log.read_text().splitlines()]
+        for i, row in enumerate(results):
+            if i >= len(plan) or row["trial"] != f"trial-{i:04d}":
+                raise ValueError("Нарушена нумерация опытов")
+            if row["status"] == "ok":
+                saved = json.loads((directory / row["trial"] / "result.json").read_text())
+                if saved["mat_sha256"] != data_sha256 or saved["rmse_mv"]["validation"] != row["rmse_mv_validation"]:
+                    raise ValueError("Сохранённые результаты расходятся с журналом")
+    else:
+        directory.mkdir(parents=True, exist_ok=False)
+        (directory / "plan.json").write_text(manifest)
+    for index, trial in enumerate(plan[len(results):], start=len(results)):
         name = f"trial-{index:04d}"
         start = perf_counter()
         try:

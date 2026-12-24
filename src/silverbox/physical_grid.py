@@ -20,6 +20,8 @@ def physical_plan():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    folder = parser.parse_args().directory
+    parser.add_argument("--resume", action="store_true")
+    args = parser.parse_args()
+    folder = args.directory
     print(run_trials(physical_plan(), lambda name, cfg: Oscillator(**cfg),
-                     load()[0], folder, data_sha256=MAT_SHA256, track=True))
+                     load()[0], folder, data_sha256=MAT_SHA256, track=True, resume=args.resume))
