@@ -27,6 +27,7 @@ def run_trials(
     data_sha256: str,
     track: bool = False,
     resume: bool = False,
+    before_trial: Callable[[int, Trial], bool] | None = None,
 ) -> list[dict]:
     """Сохранить план до старта. При численной расходимости перейти к следующей пробе."""
     plan = list(trials)
@@ -35,7 +36,7 @@ def run_trials(
     manifest = json.dumps([asdict(t) for t in plan], indent=2, allow_nan=False)
     results = []
     if resume:
-        if (directory / "plan.json").read_text() != manifest:
+        if json.loads((directory / "plan.json").read_text()) != json.loads(manifest):
             raise ValueError("План серии изменился")
         log = directory / "summary.jsonl"
         if log.exists():
@@ -51,6 +52,8 @@ def run_trials(
         directory.mkdir(parents=True, exist_ok=False)
         (directory / "plan.json").write_text(manifest)
     for index, trial in enumerate(plan[len(results):], start=len(results)):
+        if before_trial is not None and not before_trial(index, trial):
+            break
         name = f"trial-{index:04d}"
         start = perf_counter()
         try:

@@ -184,7 +184,7 @@ def fit_epochs(model, optimizer, config, directory, settings, rng, device, count
         if hasattr(model, "gamma"):
             return dict(b=model.b.item(), c=nn.functional.softplus(model.gamma).item(),
                         D=model.D.item())
-        return {}
+        return {"D": model.D.item()} if hasattr(model, "D") else {}
 
     snapshot(0)
     record(0, coefficients())
