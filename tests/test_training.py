@@ -176,3 +176,34 @@ def test_failure_tracked(tmp_path, monkeypatch):
     run = client.get_run((tmp_path / "nan/run_id.txt").read_text())
     assert run.info.status == "FAILED"
     assert run.data.tags["error"]
+
+
+def test_neural_snapshots_and_validation_predictions(tmp_path):
+    cfg = replace(CONFIG, batches_per_epoch=11, epochs=2)
+    result = run(tmp_path / "epochs", config=cfg)
+    folder = tmp_path / "epochs"
+    _, val = validation_split(signal())
+    steps = [json.loads(line)["step"] for line in (folder / "steps.jsonl").read_text().splitlines()]
+    assert steps == [0, 10, 11, 21, 22]
+    for i, step in enumerate((11, 22)):
+        assert (folder / f"step-{step:05}.pt").is_file()
+        pred = np.load(folder / f"validation-{step:05}.npy")
+        score = 1000*np.sqrt(np.mean((pred-val.y[50:])**2))
+        assert score == pytest.approx(result["history"][i]["rmse_mv_validation"])
+
+
+def test_resume_preserves_completed_trials(tmp_path):
+    from silverbox.search import Trial, run_trials
+    plan = [Trial("gain", {}, CONFIG), Trial("gain", {}, replace(CONFIG, seed=3))]
+    folder = tmp_path / "series"
+    def build(name, settings):
+        return Gain()
+    original = run_trials(plan, build, signal(), folder, data_sha256="fixture")
+    # Имитация остановки после первого опыта в отдельной временной папке.
+    (folder/"trial-0001").rename(folder/"archived")
+    (folder/"summary.jsonl").write_text(json.dumps(original[0])+"\n")
+    with pytest.raises(ValueError, match="План"):
+        run_trials(plan[::-1], build, signal(), folder, data_sha256="fixture", resume=True)
+    again = run_trials(plan, build, signal(), folder, data_sha256="fixture", resume=True)
+    assert again[0] == original[0]
+    assert again[1]["rmse_mv_validation"] == original[1]["rmse_mv_validation"]
