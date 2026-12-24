@@ -37,6 +37,12 @@ def log_result(path: Path, result: dict, root: Path = Path(".mlflow"), *,
     try:
         for key in ("mat_sha256", "train_samples", "initialization_samples"):
             client.log_param(run_id, key, result[key])
+        if model == "duffing":
+            for key in ("variant", "horizon", "input_offset_v", "scale_v", "train_windows"):
+                client.log_param(run_id, key, result[key])
+            for key, value in result["weights"].items():
+                client.log_param(run_id, key, value)
+            client.log_metric(run_id, "train_rmse_mv", result["train_rmse_mv"])
         if checkpoint is not None:
             for key, value in result["training"].items():
                 client.log_param(run_id, key, value)
