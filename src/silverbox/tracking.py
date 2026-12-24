@@ -1,4 +1,5 @@
 """Локальная история запусков. Сервер нужен только для просмотра в браузере."""
+import json
 from pathlib import Path
 import subprocess
 
@@ -14,7 +15,8 @@ def _revision() -> str:
         return "unknown"
 
 
-def log_result(path: Path, result: dict, root: Path = Path(".mlflow")) -> str:
+def log_result(path: Path, result: dict, root: Path = Path(".mlflow"), *,
+               checkpoint: Path | None = None) -> str:
     root = root.resolve()
     root.mkdir(exist_ok=True, parents=True)
     client = MlflowClient(tracking_uri=f"sqlite:///{root / 'runs.db'}")
@@ -35,6 +37,17 @@ def log_result(path: Path, result: dict, root: Path = Path(".mlflow")) -> str:
     try:
         for key in ("mat_sha256", "train_samples", "initialization_samples"):
             client.log_param(run_id, key, result[key])
+        if checkpoint is not None:
+            for key, value in result["training"].items():
+                client.log_param(run_id, key, value)
+            for key, value in result["model_config"].items():
+                client.log_param(run_id, f"model.{key}", json.dumps(value, sort_keys=True))
+            for key in ("torch_version", "hardware", "best_epoch", "validation_samples"):
+                client.log_param(run_id, key, result[key])
+            for row in result["history"]:
+                for key in ("train_mse_v2", "rmse_mv_validation"):
+                    client.log_metric(run_id, f"epoch_{key}", row[key], step=row["epoch"])
+            client.log_artifact(run_id, str(checkpoint))
         client.log_metric(run_id, "fit_seconds", result["fit_seconds"])
         for key, value in result["rmse_mv"].items():
             client.log_metric(run_id, f"rmse_mv_{key}", value)
