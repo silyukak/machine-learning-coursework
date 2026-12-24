@@ -38,3 +38,7 @@
 | [MDCHAMP/nonlinear_baselines, снимок d9c4972](https://github.com/MDCHAMP/nonlinear_baselines/tree/d9c4972f6bd59cfdde23a014bc57579e2af957aa) | Код и численные результаты к таблице 6 статьи о платформе. Для Silverbox сверены разбиение из `dataload.py`, критерий из `src/metrics.py`, поиск параметров из `models.py` и `trainers.py`. Проект загружает только два файла прогнозов из `results/`. Независимая реализация в `src/silverbox/reference.py` использует NumPy и SciPy. |
 
 Код моделей ARX и NARX в курсовой написан самостоятельно. Из внешних репозиториев для запуска нужны загрузчик и файлы эталонных прогнозов для сверки. Условия распространения кода и самих измерений следует проверять отдельно.
+
+## Обучение по наблюдаемому выходу
+
+Moradi et al., [Port-Hamiltonian Neural Networks with Output Error Noise Models](https://arxiv.org/abs/2502.14432) ([журнальная версия](https://www.sciencedirect.com/science/article/pii/S0005109826000762)). Для Silverbox особенно важны оценка состояния по истории, обучение на фрагментах и зависимость результата от интегратора. [Путеводитель по коду и вывод уравнений](docs/silverbox_math.md) объясняет, почему выход порта и напряжение датчика могут различаться.
