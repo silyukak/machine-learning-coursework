@@ -1,0 +1,257 @@
+{
+  "mat_sha256": "5c7413a52255af0cb4e2f93fb6903beb92b08965ba1e6ad0a6ffedfed8477ed4",
+  "best": {
+    "free": "trial-0004",
+    "ph": "trial-0005"
+  },
+  "rows": [
+    {
+      "status": "ok",
+      "rmse_mv_validation": 7.82072217504144,
+      "best_epoch": 1,
+      "trial": "trial-0000",
+      "seconds": 52.61256183500018,
+      "model": "free",
+      "model_config": {
+        "kind": "free",
+        "warmup": false,
+        "feedthrough": false,
+        "width": 16,
+        "scale": 0.1,
+        "input_offset": 0.006188,
+        "output_offset": 0.0008,
+        "substeps": 2,
+        "period": 9.0
+      },
+      "training": {
+        "seed": 42,
+        "history": 50,
+        "horizon": 36,
+        "batch_size": 256,
+        "epochs": 1,
+        "batches_per_epoch": 100,
+        "learning_rate": 0.001,
+        "device": "cuda",
+        "dtype": "float32"
+      },
+      "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU"
+    },
+    {
+      "status": "ok",
+      "rmse_mv_validation": 25.84503286476655,
+      "best_epoch": 1,
+      "trial": "trial-0001",
+      "seconds": 169.3665246149999,
+      "model": "ph",
+      "model_config": {
+        "kind": "ph",
+        "warmup": false,
+        "feedthrough": false,
+        "width": 16,
+        "scale": 0.1,
+        "input_offset": 0.006188,
+        "output_offset": 0.0008,
+        "substeps": 2,
+        "period": 9.0
+      },
+      "training": {
+        "seed": 42,
+        "history": 50,
+        "horizon": 36,
+        "batch_size": 256,
+        "epochs": 1,
+        "batches_per_epoch": 100,
+        "learning_rate": 0.001,
+        "device": "cuda",
+        "dtype": "float32"
+      },
+      "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU"
+    },
+    {
+      "status": "ok",
+      "rmse_mv_validation": 51.59786693231406,
+      "best_epoch": 1,
+      "trial": "trial-0002",
+      "seconds": 53.67854601199997,
+      "model": "free",
+      "model_config": {
+        "kind": "free",
+        "warmup": false,
+        "feedthrough": false,
+        "width": 16,
+        "scale": 0.1,
+        "input_offset": 0.006188,
+        "output_offset": 0.0008,
+        "substeps": 2,
+        "period": 9.0
+      },
+      "training": {
+        "seed": 42,
+        "history": 50,
+        "horizon": 36,
+        "batch_size": 256,
+        "epochs": 1,
+        "batches_per_epoch": 100,
+        "learning_rate": 0.003,
+        "device": "cuda",
+        "dtype": "float32"
+      },
+      "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU"
+    },
+    {
+      "status": "ok",
+      "rmse_mv_validation": 54.49572189238025,
+      "best_epoch": 1,
+      "trial": "trial-0003",
+      "seconds": 161.7827259999999,
+      "model": "ph",
+      "model_config": {
+        "kind": "ph",
+        "warmup": false,
+        "feedthrough": false,
+        "width": 16,
+        "scale": 0.1,
+        "input_offset": 0.006188,
+        "output_offset": 0.0008,
+        "substeps": 2,
+        "period": 9.0
+      },
+      "training": {
+        "seed": 42,
+        "history": 50,
+        "horizon": 36,
+        "batch_size": 256,
+        "epochs": 1,
+        "batches_per_epoch": 100,
+        "learning_rate": 0.003,
+        "device": "cuda",
+        "dtype": "float32"
+      },
+      "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU"
+    },
+    {
+      "status": "ok",
+      "rmse_mv_validation": 6.534831011324029,
+      "best_epoch": 1,
+      "trial": "trial-0004",
+      "seconds": 76.3039483409998,
+      "model": "free",
+      "model_config": {
+        "kind": "free",
+        "warmup": true,
+        "feedthrough": false,
+        "width": 16,
+        "scale": 0.1,
+        "input_offset": 0.006188,
+        "output_offset": 0.0008,
+        "substeps": 2,
+        "period": 9.0
+      },
+      "training": {
+        "seed": 42,
+        "history": 50,
+        "horizon": 36,
+        "batch_size": 256,
+        "epochs": 1,
+        "batches_per_epoch": 100,
+        "learning_rate": 0.001,
+        "device": "cuda",
+        "dtype": "float32"
+      },
+      "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU"
+    },
+    {
+      "status": "ok",
+      "rmse_mv_validation": 25.53748137556697,
+      "best_epoch": 1,
+      "trial": "trial-0005",
+      "seconds": 223.61088054499987,
+      "model": "ph",
+      "model_config": {
+        "kind": "ph",
+        "warmup": true,
+        "feedthrough": false,
+        "width": 16,
+        "scale": 0.1,
+        "input_offset": 0.006188,
+        "output_offset": 0.0008,
+        "substeps": 2,
+        "period": 9.0
+      },
+      "training": {
+        "seed": 42,
+        "history": 50,
+        "horizon": 36,
+        "batch_size": 256,
+        "epochs": 1,
+        "batches_per_epoch": 100,
+        "learning_rate": 0.001,
+        "device": "cuda",
+        "dtype": "float32"
+      },
+      "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU"
+    },
+    {
+      "status": "ok",
+      "rmse_mv_validation": 48.27499629308092,
+      "best_epoch": 1,
+      "trial": "trial-0006",
+      "seconds": 91.77274768799998,
+      "model": "free",
+      "model_config": {
+        "kind": "free",
+        "warmup": true,
+        "feedthrough": false,
+        "width": 16,
+        "scale": 0.1,
+        "input_offset": 0.006188,
+        "output_offset": 0.0008,
+        "substeps": 2,
+        "period": 9.0
+      },
+      "training": {
+        "seed": 42,
+        "history": 50,
+        "horizon": 36,
+        "batch_size": 256,
+        "epochs": 1,
+        "batches_per_epoch": 100,
+        "learning_rate": 0.003,
+        "device": "cuda",
+        "dtype": "float32"
+      },
+      "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU"
+    },
+    {
+      "status": "ok",
+      "rmse_mv_validation": 54.491256449694376,
+      "best_epoch": 1,
+      "trial": "trial-0007",
+      "seconds": 213.403402552,
+      "model": "ph",
+      "model_config": {
+        "kind": "ph",
+        "warmup": true,
+        "feedthrough": false,
+        "width": 16,
+        "scale": 0.1,
+        "input_offset": 0.006188,
+        "output_offset": 0.0008,
+        "substeps": 2,
+        "period": 9.0
+      },
+      "training": {
+        "seed": 42,
+        "history": 50,
+        "horizon": 36,
+        "batch_size": 256,
+        "epochs": 1,
+        "batches_per_epoch": 100,
+        "learning_rate": 0.003,
+        "device": "cuda",
+        "dtype": "float32"
+      },
+      "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU"
+    }
+  ]
+}
