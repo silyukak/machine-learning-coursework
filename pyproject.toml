@@ -13,6 +13,9 @@ dependencies = [
 tracking = [
     "mlflow>=3.17,<4",
 ]
+neural = [
+    "torch>=2.6,<3",
+]
 
 [dependency-groups]
 dev = [
