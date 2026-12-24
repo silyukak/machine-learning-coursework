@@ -151,3 +151,14 @@ def test_train_through_force_and_rollout(tmp_path):
                   model_config={"dt": .1}, data_sha256="fixture")
     loaded = load_best(TestOscillator().double(), directory)
     assert loaded.a.item() != .5
+
+
+def test_cuda_training_when_requested(tmp_path):
+    import os
+    if os.environ.get("SILVERBOX_TEST_CUDA") != "1":
+        pytest.skip("Для проверки на GPU задайте SILVERBOX_TEST_CUDA=1")
+    config = replace(CONFIG, device="cuda", dtype="float32")
+    first = run(tmp_path / "cuda-a", config)
+    assert first["history"] == run(tmp_path / "cuda-b", config)["history"]
+    loaded = load_best(Gain(), tmp_path / "cuda-a")
+    assert loaded.weight.isfinite()

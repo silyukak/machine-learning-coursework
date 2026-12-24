@@ -89,3 +89,9 @@ OPENBLAS_NUM_THREADS=1 uv run --locked python -m silverbox.reference
 ## Исследование обучающей записи
 
 [Ноутбук 02](notebooks/02_eda.ipynb) показывает уровни V1 и V2, повторяемость входа со сменой знака и положение границы 80/20. Запуск из корня проекта через `uv run --locked jupyter lab notebooks/02_eda.ipynb`. Разбиение и исходные сигналы сохранены без изменений.
+
+## Инфраструктура непрерывных моделей
+
+[Запуск и проверка PyTorch](docs/neural_runtime.md) описывает дифференцируемый RK4, обучение по окнам, восстановление весов и серии валидационных запусков. Для тестов на CPU используйте `uv run --locked --extra neural --extra tracking pytest -q`. Без дополнения `neural` тесты PyTorch пропускаются. На этом этапе проверяется инфраструктура, результаты обучения Neural ODE на Silverbox ещё не получены.
+
+Для проверки GPU в текущей WSL2 используйте `bash scripts/wsl-cuda.sh -m silverbox.check_torch --device cuda`. Скрипт устраняет конфликт версий библиотек NVIDIA на время запуска.
