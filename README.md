@@ -94,7 +94,7 @@ OPENBLAS_NUM_THREADS=1 uv run --locked python -m silverbox.reference
 
 ## Инфраструктура непрерывных моделей
 
-[Запуск и проверка PyTorch](docs/neural_runtime.md) описывает дифференцируемый RK4, обучение по окнам, восстановление весов и серии валидационных запусков. Для тестов на CPU используйте `uv run --locked --extra neural --extra tracking pytest -q`. Без дополнения `neural` тесты PyTorch пропускаются. На этом этапе проверяется инфраструктура, результаты обучения Neural ODE на Silverbox ещё не получены.
+[Запуск и проверка PyTorch](docs/neural_runtime.md) описывает дифференцируемый RK4, обучение по окнам, восстановление весов и серии валидационных запусков. Для тестов на CPU используйте `uv run --locked --extra neural --extra tracking pytest -q`. Без дополнения `neural` тесты PyTorch пропускаются. [Реализованы две Neural ODE](src/silverbox/neural.py). Команды пилотных запусков и параметры инициализации приведены в конце инструкции по PyTorch.
 
 Для проверки GPU в текущей WSL2 используйте `bash scripts/wsl-cuda.sh -m silverbox.check_torch --device cuda`. Скрипт устраняет конфликт версий библиотек NVIDIA на время запуска.
 
