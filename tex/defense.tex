@@ -47,11 +47,33 @@
 {\color{teal!38!white}Преподаватели}\quad Валерия Волоха и Михаил Синько\par\vspace{12mm}
 \end{frame}}
 
-\partnameSB{ЗАДАЧА}
-\begin{frame}{Как узнать закон движения по двум напряжениям?}
+\partnameSB{АКТУАЛЬНОСТЬ \quad / \quad ИДЕНТИФИКАЦИЯ ДИНАМИЧЕСКИХ СИСТЕМ}
+\begin{frame}{Как предсказать колебания при новой нагрузке?}
+Например, как поведёт себя подвеска на более неровной дороге, если мы измеряли её отклик только при слабых колебаниях?
+\par\bigskip
+\begin{tikzpicture}[>=stealth]
+\node[fill=fog,minimum width=3.9cm,minimum height=1.3cm,align=center] at (1.95,0) {Измеряем\\нагрузку и отклик};
+\node[fill=ink,text=white,minimum width=5.1cm,minimum height=1.3cm,align=center] at (7.12,0) {Обучаем правую часть\\дифференциального уравнения};
+\node[fill=fog,minimum width=3.9cm,minimum height=1.3cm,align=center] at (12.3,0) {Решаем уравнение\\при новой нагрузке};
+\draw[->,thick,sea] (3.93,0)--(4.5,0);
+\draw[->,thick,sea] (9.74,0)--(10.27,0);
+\end{tikzpicture}
+\par\bigskip
+\minihead{Физически информированная модель}
+Задаём, как действуют трение и внешний вход. Нейросеть учит потенциал, из которого получаем возвращающую силу.
+\end{frame}
+
+\partnameSB{ОБЪЕКТ ИССЛЕДОВАНИЯ}
+\begin{frame}{Осциллятор Дуффинга и его электронный аналог}
 \begin{columns}[onlytextwidth,c]
 \column{.48\linewidth}
-\minihead{Электронная схема Silverbox [1]}
+\minihead{Нелинейная пружина}
+При больших отклонениях жёсткость растёт. В модели Дуффинга сила содержит куб координаты.
+\[
+F(Q)=-aQ-\beta Q^3
+\]
+\column{.48\linewidth}
+\minihead{Экспериментальная схема Silverbox [1]}
 \begin{tikzpicture}[x=1cm,y=1cm,>=stealth]
 \draw[->,sea,very thick] (0,0)--(1.7,0) node[midway,above] {$V_1(t)$};
 \filldraw[fill=fog,draw=sea,thick] (1.7,-.85) rectangle (4.65,.85);
@@ -59,18 +81,11 @@
 \fill[ink] (3.55,-.33) rectangle (4.2,.33);
 \draw[->,ink,very thick] (4.65,0)--(6.45,0) node[midway,above] {$V_2(t)$};
 \end{tikzpicture}
-
-Аналог пружины с трением. При больших отклонениях жёсткость меняется.
-\column{.47\linewidth}
-\minihead{Наблюдаем}
-Входное воздействие и отклик схемы.
-\medskip
-\minihead{Скрыты}
-Скорость, возвращающая сила и потенциал.
-\medskip
-\minihead{Хотим восстановить}
-Функцию $U(Q)$, задающую силу $F(Q)=-U'(Q)$.
+$V_1$ задаёт воздействие, $V_2$ отражает движение. Силу напрямую не измеряем.
 \end{columns}
+\par\bigskip
+\minihead{Вопрос исследования}
+Можно ли по двум напряжениям восстановить потенциал $U_\theta(Q)$ и предсказать отклик, если заранее не задавать кубическую форму силы?
 \end{frame}
 
 \partnameSB{ДАННЫЕ}
@@ -196,7 +211,7 @@ RMSE до и после поправки, оценённой на данных �
 \medskip\par \textbf{Коэффициент при входе}\quad Дуффинг −0,0376\quad / \quad pH от −0,0385 до −0,0354
 \end{frame}
 
-\partnameSB{ГИПОТЕЗА И МОДЕЛИ}
+\partnameSB{ФИЗИЧЕСКИ ИНФОРМИРОВАННЫЕ МОДЕЛИ}
 \begin{frame}{Поможет ли структура при сильном входе?}
 \begin{columns}[onlytextwidth,t]
 \column{.46\linewidth}
