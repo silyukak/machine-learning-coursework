@@ -69,11 +69,18 @@
 \begin{frame}{Осциллятор Дуффинга и его электронный аналог}
 \begin{columns}[onlytextwidth,c]
 \column{.48\linewidth}
-\minihead{Осциллятор Дуффинга}
-Нелинейный осциллятор с трением и внешним воздействием. Возвращающая сила зависит от координаты $Q$.
+\minihead{Уравнение движения}
 \[
-F(Q)=-aQ-\beta Q^3
+m\ddot q+d\dot q+k_1q+k_3q^3=B u(t)
 \]
+\minihead{Система первого порядка}
+\[
+\begin{cases}
+\dot q=v,\\[3pt]
+\displaystyle\dot v=\frac{Bu(t)-dv-k_1q-k_3q^3}{m}.
+\end{cases}
+\]
+$q$ — координата, $v$ — скорость, $u(t)$ — заданное воздействие.
 \column{.48\linewidth}
 \minihead{Электронная схема Silverbox [1]}
 \begin{tikzpicture}[x=1cm,y=1cm,>=stealth]
@@ -189,7 +196,7 @@ U_D(Q)=\frac a2Q^2+\frac{\beta}{4}Q^4
 \]
 Форма силы задана. Четыре коэффициента подобраны по ошибке выхода.
 \end{columns}
-\medskip\par $W$ — нормированный вход, $Y$ — нормированный выход. Без передачи $Y=Q$.
+\medskip\par $Q,W$ — нормированные координата и вход. Время измеряем в шагах записи.
 \end{frame}
 
 \partnameSB{АНАЛИЗ ОСТАТКОВ}
@@ -206,11 +213,34 @@ RMSE до и после поправки, оценённой на данных �
 \minihead{Гипотеза о прямой передаче}
 Часть входного сигнала напрямую попадает в измеряемый выход.
 \[
-\hat Y=Q+DW
+\hat Y=Q+DW\quad\text{(выход в нормировке)}
 \]
 Сети учат $D$ вместе с динамикой. У Дуффинга поправка оценена отдельно.
 \end{columns}
 \medskip\par \textbf{Коэффициент при входе}\quad Дуффинг −0,0376\quad / \quad pH от −0,0385 до −0,0354
+\end{frame}
+
+\partnameSB{МЕТОД}
+\begin{frame}{Neural ODE [3] \quad / \quad построение траектории}
+\centering
+$ x=(Q,P)^\top,\quad P=\dot Q$
+\hspace{9mm}
+$\displaystyle\dot x=g_\theta(x,W)=\begin{pmatrix} P\\ a_\theta(Q,P,W)\end{pmatrix}$
+\par\medskip
+\begin{tikzpicture}[x=1cm,y=1cm,>=stealth,font=\small]
+\node[fill=fog,minimum width=2.3cm,minimum height=1.1cm,align=center] at (1.2,0) {Состояние\\$x_k$};
+\node[fill=ink,text=white,minimum width=3.35cm,minimum height=1.1cm,align=center] at (6.6,0) {Интегратор RK4\\два подшага};
+\node[fill=fog,minimum width=2.35cm,minimum height=1.1cm,align=center] at (12,0) {Состояние\\$x_{k+1}$};
+\draw[->,thick,ink] (2.35,0)--(4.9,0);
+\draw[->,thick,ink] (8.28,0)--(10.80,0);
+\node[draw=sea,thick,minimum width=5.75cm,minimum height=1.05cm,align=center] at (6.6,2.1) {Правая часть $g_\theta$ с нейросетью};
+\draw[->,thick,sea] (5.45,.56)--(5.45,1.56) node[midway,left] {состояние и вход};
+\draw[->,thick,fire] (7.75,1.56)--(7.75,.56) node[midway,right] {производная $\dot x$};
+\draw[->,thick,ink] (6.6,-1.27)--(6.6,-.56);
+\node[below] at (6.6,-1.27) {Вход $W(t)$ между измерениями};
+\end{tikzpicture}
+\par\medskip
+На каждом интервале RK4 восемь раз вычисляет правую часть с одними и теми же весами. Полученное состояние задаёт начало следующего интервала.
 \end{frame}
 
 \partnameSB{ФИЗИЧЕСКИ ИНФОРМИРОВАННЫЕ МОДЕЛИ}
