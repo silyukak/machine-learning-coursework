@@ -22,7 +22,8 @@
 \newcommand{\bigval}[1]{{\color{fire}\fontsize{21}{23}\selectfont\bfseries #1}\par}
 \newcommand{\band}[1]{\par\medskip\begingroup\setlength{\fboxsep}{7pt}\colorbox{fog}{\parbox{\dimexpr\linewidth-14pt}{#1}}\par\endgroup}
 \setbeamertemplate{frametitle}{\vspace{2mm}\minihead{\topic}{\fontsize{17}{19}\selectfont\bfseries\insertframetitle\par}}
-\setbeamertemplate{footline}{\hspace{8mm}\textcolor{muted}{\footnotesize Александр Силюк\quad / \quad ИТМО\quad / \quad Машинное обучение}\hfill\textcolor{sea}{\small\bfseries\insertframenumber}\hspace{8mm}\vspace{3mm}}
+\setbeamertemplate{footline}{\hfill\textcolor{muted}{\footnotesize\insertframenumber}\hspace{7mm}\vspace{2mm}}
+\newcommand{\hyp}[3]{\begin{columns}[onlytextwidth,c]\column{.10\linewidth}\textcolor{sea}{\Large\bfseries H#1}\column{.88\linewidth}\textbf{#2}\par\smallskip #3\end{columns}}
 \hypersetup{pdftitle={Восстановление скалярного потенциала нелинейного осциллятора с помощью порт-гамильтоновой Neural ODE на экспериментальных данных},pdfauthor={Александр Силюк}}
 \newcommand{\darkstart}{\setbeamercolor{background canvas}{bg=ink}\setbeamercolor{normal text}{fg=white}\color{white}}
 \newcommand{\wave}{\begin{tikzpicture}[remember picture,overlay]
@@ -70,17 +71,54 @@
 \minihead{Хотим восстановить}
 Функцию $U(Q)$, задающую силу $F(Q)=-U'(Q)$.
 \end{columns}
-\band{\textbf{Как проверить результат?} Воспроизвести отклик на новом входе и сравнить форму силы с подогнанной моделью Дуффинга.}
 \end{frame}
 
 \partnameSB{ДАННЫЕ}
-\begin{frame}{На тесте Arrow амплитуда возбуждения растёт}
-\textbf{Silverbox [1]}\quad 131\,072 пары измерений $V_1,V_2$ \quad / \quad 610,35 Гц \quad / \quad запись SNLS80mV
-\par\medskip
-\centering\includegraphics[width=.74\linewidth]{fig/data.pdf}\par
-\raggedright
-\small Обучение и тест Multisine используют суммы синусоид. На Arrow подан случайный сигнал. Охрой выделены последние 8\,475 отсчётов.
-\noteSB{Архив авторов, загрузка через nonlinear\_benchmarks 1.0.1. В README архива отдельная лицензия данных не указана.}
+\begin{frame}{Датасет Silverbox [1]}
+\begin{columns}[onlytextwidth,c]
+\column{.32\linewidth}
+\bigval{131\,072}
+пары напряжений\\
+$V_1$ — вход, $V_2$ — отклик
+\medskip
+\minihead{Частота измерений}
+610,35 Гц
+\medskip
+\minihead{Обучение и Multisine}
+Сумма синусоид
+\medskip
+\minihead{Тест Arrow}
+Случайный вход с растущей амплитудой
+\column{.66\linewidth}
+\minihead{Тест Arrow \quad / \quad последние 8\,475 точек выделены охрой}
+\includegraphics[width=\linewidth]{fig/data.pdf}
+\end{columns}
+\end{frame}
+
+\partnameSB{ПОСТАНОВКА ЭКСПЕРИМЕНТА}
+\begin{frame}{Гипотезы исследования}
+\hyp{1}{Восстановление потенциала}{В диапазоне подгонки обученный потенциал даст силу, близкую к силе Дуффинга.}
+\vspace{6mm}
+\hyp{2}{Перенос на сильное возбуждение}{На полном Arrow порт-гамильтонова Neural ODE даст меньший RMSE, чем свободная Neural ODE.}
+\vspace{6mm}
+\hyp{3}{Прямая передача}{Если учесть прямое влияние входа на измеряемый выход, ошибка прогноза снизится.}
+\end{frame}
+
+\partnameSB{ОСНОВНАЯ СЕРИЯ}
+\begin{frame}{Все модели в итоговом сравнении}
+\renewcommand{\arraystretch}{1.55}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+\textbf{Подход} & \textbf{Основной вариант} & \textbf{Расширенный вариант}\\
+\midrule
+Регрессия по лагам & ARX & NARX с кубом выхода\\
+Физическая модель & Дуффинг & Дуффинг с поправкой\\
+\textcolor{free}{Сеть ускорения} & Neural ODE & Neural ODE + $D$\\
+\hot{Сеть потенциала} & pH Neural ODE & pH Neural ODE + $D$\\
+\bottomrule
+\end{tabular*}
+\par\bigskip
+$D$ — обучаемый коэффициент прямой передачи входа на выход.
 \end{frame}
 
 \partnameSB{ПРОТОКОЛ}
@@ -109,7 +147,6 @@
 \column{.51\linewidth}
 Ошибка в милливольтах. Квадрат усиливает вклад крупных промахов. Первые 50 точек исключены.
 \end{columns}
-\noteSB{Схемы условны. Веса и поправки зафиксированы до итогового теста Дуффинга и сетей.}
 \end{frame}
 
 \partnameSB{БАЗОВЫЕ МОДЕЛИ}
@@ -135,7 +172,7 @@ U_D(Q)=\frac a2Q^2+\frac{\beta}{4}Q^4
 \]
 Форма силы задана. Четыре коэффициента подобраны по ошибке выхода.
 \end{columns}
-\band{\textbf{Нормировка.} $W=(V_1-6{,}188)/100$, \quad $Y=(V_2-0{,}8)/100$ при напряжениях в мВ. Без прямой передачи $Y=Q$. Единица времени равна шагу измерений.}
+\medskip\par $W$ — нормированный вход, $Y$ — нормированный выход. Без передачи $Y=Q$.
 \end{frame}
 
 \partnameSB{АНАЛИЗ ОСТАТКОВ}
@@ -154,9 +191,9 @@ RMSE до и после поправки, оценённой на данных �
 \[
 \hat Y=Q+DW
 \]
-У сетей $D$ обучается вместе с динамикой. У Дуффинга к прогнозу отдельно добавлена линейная поправка со свободным членом.
+Сети учат $D$ вместе с динамикой. У Дуффинга поправка оценена отдельно.
 \end{columns}
-\band{Коэффициент при входе у Дуффинга равен \textbf{−0,0376}. У трёх pH-сетей он лежит в диапазоне \textbf{от −0,0385 до −0,0354}.}
+\medskip\par \textbf{Коэффициент при входе}\quad Дуффинг −0,0376\quad / \quad pH от −0,0385 до −0,0354
 \end{frame}
 
 \partnameSB{ГИПОТЕЗА И МОДЕЛИ}
@@ -179,7 +216,6 @@ RMSE до и после поправки, оценённой на данных �
 \smallskip Два скрытых слоя по 16 нейронов. Выход линейный без смещения.}
 \medskip
 При $H=\dot Q^2/2+U_\theta(Q)$ получаем $\dot H=-c\dot Q^2+bW\dot Q$.\quad $c=\mathrm{softplus}(\gamma)>0$.
-\noteSB{Трение рассеивает энергию, внешний вход может её добавлять. Чётность потенциала не задавалась.}
 \end{frame}
 
 \partnameSB{ОБУЧЕНИЕ}
@@ -188,18 +224,17 @@ RMSE до и после поправки, оценённой на данных �
 \column{.30\linewidth}
 \minihead{1 \quad Начальное состояние}
 \bigval{50 точек}
-Скорость по первым четырём точкам, затем 46 шагов прогрева. Координата из последнего измерения.
+Оценка скорости и 46 шагов прогрева.
 \column{.30\linewidth}
 \minihead{2 \quad Симуляция [3, 5]}
 \bigval{36 шагов}
-Линейная интерполяция входа. На интервал измерений приходятся два подшага RK4.
+Два подшага RK4 на интервал измерений.
 \column{.32\linewidth}
 \minihead{3 \quad Обновление весов}
 \bigval{1\,000 шагов}
-Adam минимизирует средний квадрат ошибки $V_2$. Градиент проходит через интегратор.
+Adam обновляет веса по ошибке прогноза $V_2$.
 \end{columns}
-\band{Для каждого запуска выбираем эпоху с минимальным RMSE на непрерывной валидации. Обе сети начинаем с приближения линейного осциллятора.}
-\noteSB{2 архитектуры × 2 варианта передачи × 3 инициализации. Внутри каждого seed окна совпадают.}
+\bigskip\par \textbf{Выбор весов}\quad Минимальный RMSE непрерывного прогноза на валидации.
 \end{frame}
 
 \partnameSB{РЕЗУЛЬТАТЫ}
@@ -223,29 +258,27 @@ NARX &1,082&1,070&3,298&1,784\\
 \end{tabular*}
 \raggedright
 \medskip
-\small У pH добавление $D$ помогает на Multisine и в начале Arrow во всех трёх запусках. В конце эффект меняет знак между запусками.
-\noteSB{Медианы по трём seed для сетей. Начало и конец составляют 31\,950 и 8\,475 точек одного прогноза.}
+\par\small Сети — медианы по трём запускам. Начало и конец Arrow — части одного прогноза.
 \end{frame}
 
 \partnameSB{ВОССТАНОВЛЕНИЕ ПОТЕНЦИАЛА}
 \begin{frame}{На краях диапазона силы расходятся}
-\textbf{pH Neural ODE + D}\quad Три инициализации и подогнанный Дуффинг. Охрой выделены области за границами $V_2$ подгонки в общей нормировке.
+\small\textbf{pH Neural ODE + D}\quad Охрой выделены области за границами $V_2$ на подгонке.
 \par\medskip\centering\includegraphics[width=.82\linewidth]{fig/force.pdf}\par\raggedright
-\band{При $Q=-3$ сила Дуффинга равна \textbf{2,013}, у pH получаем \hot{1,760–1,854}. Истинная сила установки не измерялась.}
+\small При $Q=-3$ сила Дуффинга равна \textbf{2,013}, у pH получаем \hot{1,760–1,854}.
 \end{frame}
 
 \partnameSB{ДИНАМИКА ОШИБКИ}
 \begin{frame}{На сильном входе ошибка растёт всплесками}
 \small Внизу показан RMSE за последние 90 отсчётов, мВ. Обе сети с $D$, seed 42. Шкалы линейные.
 \par\centering\includegraphics[width=.74\linewidth]{fig/time.pdf}\par\raggedright
-\small В конце Arrow у pH максимум достигает \hot{42,5 мВ}. При этом в \hot{48–50\%} перекрывающихся окон ошибка ниже 2 мВ по результатам трёх запусков.
+\small В конце Arrow у pH в \hot{48–50\%} окон RMSE ниже 2 мВ. Максимум достигает \hot{42,5 мВ}.
 \end{frame}
 
 \partnameSB{ФРАГМЕНТ ARROW}
 \begin{frame}{После пика заметен сдвиг фазы}
 \small\textbf{Измерение $V_2$}\quad \textcolor{free}{Свободная + D}\quad \textcolor{fire}{pH + D}\quad \textcolor{sea}{Дуффинг с поправкой (ошибка)}\hfill seed 42
-\par\centering\includegraphics[width=.76\linewidth]{fig/peak.pdf}\par\raggedright
-\small Ошибка равна прогнозу минус измерение. К концу фрагмента траектории снова сближаются без повторной инициализации.
+\par\centering\includegraphics[width=.84\linewidth]{fig/peak.pdf}\par\raggedright
 \end{frame}
 
 \partnameSB{ДИАГНОСТИКА ПОСЛЕ ТЕСТА}
@@ -273,20 +306,37 @@ NARX &1,082&1,070&3,298&1,784\\
 \end{tikzpicture}
 \noteSB{Медиана трёх долей у pH + D. У Дуффинга с поправкой в тех же окнах 15,22\%.}
 \end{columns}
-\band{Связь с большими амплитудами сильная. Причину по этой записи установить нельзя. Вместе с откликом меняется и вход.}
+\end{frame}
+
+\partnameSB{ОГРАНИЧЕНИЯ}
+\begin{frame}{Как ведёт себя сила за пределами данных?}
+\begin{columns}[onlytextwidth,t]
+\column{.46\linewidth}
+\minihead{Наша сеть с активацией tanh}
+Потенциал ограничен.
+\[
+|U'_\theta(Q)|\to 0
+\]
+\column{.46\linewidth}
+\minihead{Дуффинг с кубической силой}
+Потенциал растёт как $Q^4$.
+\[
+|U'_D(Q)|\to\infty
+\]
+\end{columns}
+\par\medskip\centering При $|Q|\to\infty$ предсказания силы принципиально различаются.
+\par\bigskip
+\raggedright\minihead{Следующий эксперимент}
+Явно задать рост потенциала и сравнить модель с прямым обучением силы при том же трении и входе.
 \end{frame}
 
 \partnameSB{ВЫВОДЫ}
-\begin{frame}{Что удалось восстановить по двум напряжениям?}
-\minihead{Что удалось}
-Восстановлен эффективный потенциал. В рабочем диапазоне сила близка к силе Дуффинга. В основной серии pH точнее свободной сети на Arrow во всех шести парных сравнениях. Кубическая NARX на полном Arrow точнее обеих сетей.
-\medskip
-\minihead{Где возникает проблема}
-Для нашей сети с $\tanh$ потенциал ограничен и $U'_\theta(Q)\to0$ при $|Q|\to\infty$. У Дуффинга модуль силы растёт. Поведение вдали от данных различается принципиально.
-\medskip
-\minihead{Что проверить дальше}
-Задать растущую часть потенциала явно. Сравнить с прямым обучением силы $F_\theta(Q)$ при том же трении и входе. Проверить перенос на новых записях.
-\band{\textbf{Граница вывода.} Сравнение полных архитектур не выделяет вклад градиента потенциала. Три seed характеризуют обучение на одной записи.}
+\begin{frame}{Что показала проверка гипотез?}
+\hyp{1}{Потенциал \quad / \quad косвенное подтверждение}{В диапазоне подгонки сила близка к модели Дуффинга. Истинная сила неизвестна.}
+\vspace{4mm}
+\hyp{2}{Перенос \quad / \quad подтверждено в основной серии}{На полном Arrow pH точнее свободной сети во всех шести парах. Кубическая NARX точнее обеих сетей.}
+\vspace{4mm}
+\hyp{3}{Прямая передача \quad / \quad частично подтверждено}{У pH ошибка снизилась на Multisine и в начале Arrow. На полном Arrow устойчивого выигрыша нет.}
 \end{frame}
 
 {\darkstart
@@ -304,7 +354,7 @@ NARX &1,082&1,070&3,298&1,784\\
 \begin{frame}{Литература, данные и протокол}
 \small
 \textbf{[1] Wigren T., Schoukens J. (2013).} \href{https://www.nonlinearbenchmark.org/benchmarks/silverbox}{\color{sea}Three free data sets for development and benchmarking in nonlinear system identification.}\\
-Silverbox, описание установки и экспериментальная запись.\par\medskip
+Запись SNLS80mV из архива авторов, загрузка через nonlinear\_benchmarks 1.0.1. В README архива отдельная лицензия данных не указана.\par\medskip
 \textbf{[2]}\ \href{https://www.cambridge.org/core/journals/data-centric-engineering/article/benchmarking-for-nonlinear-system-identification-submission-platform-and-baseline-results/BD06B2C87096B4A700EE173A298A0FEC}{\color{sea}Benchmarking for nonlinear system identification. Submission platform and baseline results.}\quad
 \href{https://github.com/MaartenSchoukens/nonlinear_benchmarks/blob/master/submission_examples/silverbox.py}{\color{sea}Пример оценки Silverbox.}\\
 Разбиение, начальная история, RMSE и сверка базовых решений.\par\medskip
