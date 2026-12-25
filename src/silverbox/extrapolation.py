@@ -52,7 +52,7 @@ def error_arrays(y, scores):
 
 
 @torch.no_grad()
-def forces(manifest, x):
+def forces(manifest, x, *, feedthrough=True):
     q = torch.tensor(x, dtype=torch.float64)
     w = manifest["duffing"]
     a, beta = w["a"], w["beta"]
@@ -60,7 +60,7 @@ def forces(manifest, x):
     direct = {}
     for spec in manifest["networks"]:
         cfg = spec["model_config"]
-        if spec["series"] != "night01" or cfg["kind"] != "ph" or not cfg["feedthrough"]:
+        if spec["series"] != "night01" or cfg["kind"] != "ph" or cfg["feedthrough"] != feedthrough:
             continue
         path = Path("results/neural/night01")/spec["trial"]/"best.pt"
         if sha256(path.read_bytes()).hexdigest() != spec["sha256"]:
