@@ -266,22 +266,30 @@ $\displaystyle\dot x=g_\theta(x,W)=\begin{pmatrix} P\\ a_\theta(Q,P,W)\end{pmatr
 \end{frame}
 
 \partnameSB{ОБУЧЕНИЕ}
-\begin{frame}{Обучение на окнах, проверка на всей траектории}
+\begin{frame}{Обучение по ошибке выходного напряжения}
+\minihead{Один шаг Adam \quad / \quad 256 случайных окон [3, 5]}
+\begin{tikzpicture}
+\fill[sea] (0,0) rectangle (8.25,.95);
+\fill[ink] (8.29,0) rectangle (14.2,.95);
+\node[white] at (4.12,.475) {50 измерений $V_2$ для начального состояния};
+\node[white] at (11.24,.475) {36 шагов прогноза RK4};
+\end{tikzpicture}
+\par\medskip
+\minihead{Функция потерь \quad / \quad MSE по 36 прогнозам в каждом окне}
+\[
+\mathcal L(\Theta)=
+\frac{1}{256\cdot36}\sum_{i=1}^{256}\sum_{k=50}^{85}
+\Bigl(\underbrace{\widehat V_{2,i,k}(\Theta)}_{\text{прогноз}}-
+\underbrace{V_{2,i,k}}_{\text{измерение}}\Bigr)^2
+\]
 \begin{columns}[onlytextwidth,t]
-\column{.30\linewidth}
-\minihead{1 \quad Начальное состояние}
-\bigval{50 точек}
-Оценка скорости и 46 шагов прогрева.
-\column{.30\linewidth}
-\minihead{2 \quad Симуляция [3, 5]}
-\bigval{36 шагов}
-Два подшага RK4 на интервал измерений.
-\column{.32\linewidth}
-\minihead{3 \quad Обновление весов}
-\bigval{1\,000 шагов}
-Adam обновляет веса по ошибке прогноза $V_2$.
+\column{.48\linewidth}
+\minihead{Обновление параметров}
+Градиент проходит через RK4 и вычисление силы. Adam выполняет 1\,000 обновлений.
+\column{.48\linewidth}
+\minihead{Выбор весов}
+Минимальный RMSE на непрерывном прогнозе валидационной записи.
 \end{columns}
-\bigskip\par \textbf{Выбор весов}\quad Минимальный RMSE непрерывного прогноза на валидации.
 \end{frame}
 
 \partnameSB{РЕЗУЛЬТАТЫ}
