@@ -293,27 +293,29 @@ $\displaystyle\dot x=g_\theta(x,W)=\begin{pmatrix} P\\ a_\theta(Q,P,W)\end{pmatr
 \end{frame}
 
 \partnameSB{РЕЗУЛЬТАТЫ}
-\begin{frame}{Без D у pH ошибка на Arrow ниже на 59\%}
+\begin{frame}{Ошибка на валидации и тестовых записях}
 \centering
-\renewcommand{\arraystretch}{1.11}
-\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\renewcommand{\arraystretch}{1.13}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-\textbf{RMSE, мВ} & Multisine & Начало Arrow & Конец Arrow & \textbf{Весь Arrow}\\
+&\multicolumn{1}{c}{\textbf{Валидация}}&\multicolumn{1}{c}{\textbf{Тест}}&\multicolumn{3}{c}{\textbf{Тест Arrow}}\\
+\cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(l){4-6}
+\textbf{RMSE, мВ} & 12\,963 точки & Multisine & Начало & Конец & \textbf{Целиком}\\
 \midrule
-ARX &6,975&6,636&28,493&14,318\\
-NARX &1,082&1,070&3,298&1,784\\
-Дуффинг &0,925&0,766&1,465&0,956\\
-Дуффинг с поправкой &0,392&0,384&0,692&\textbf{0,466}\\
+ARX &5,869&6,975&6,636&28,493&14,318\\
+NARX &1,019&1,082&1,070&3,298&1,784\\
+Дуффинг &0,922&0,925&0,766&1,465&0,956\\
+Дуффинг с поправкой &0,390&0,392&0,384&0,692&\textbf{0,466}\\
 \midrule
-\textcolor{free}{Neural ODE}&3,184&2,650&16,314&\textbf{8,065}\\
-\textcolor{free}{Neural ODE + D}&3,242&2,924&15,531&7,656\\
-\hot{pH Neural ODE}&1,311&1,045&6,931&\hot{3,288}\\
-\hot{pH Neural ODE + D}&1,021&0,831&7,192&3,363\\
+\textcolor{free}{Neural ODE}&2,469&3,184&2,650&16,314&\textbf{8,065}\\
+\textcolor{free}{Neural ODE + D}&2,271&3,242&2,924&15,531&7,656\\
+\hot{pH Neural ODE}&1,043&1,311&1,045&6,931&\hot{3,288}\\
+\hot{pH Neural ODE + D}&0,645&1,021&0,831&7,192&3,363\\
 \bottomrule
 \end{tabular*}
-\raggedright
-\medskip
-\par\small Сети — медианы по трём запускам. Начало и конец Arrow — части одного прогноза.
+\par\medskip
+\small Для сетей указаны медианы по трём запускам. На полном Arrow без $D$ у pH ошибка на \hot{59\%} ниже, чем у свободной сети.
 \end{frame}
 
 \partnameSB{ВОССТАНОВЛЕНИЕ ПОТЕНЦИАЛА}
@@ -323,44 +325,39 @@ NARX &1,082&1,070&3,298&1,784\\
 \small При $Q=-3$ сила Дуффинга равна \textbf{2,013}, у pH получаем \hot{1,760–1,854}.
 \end{frame}
 
-\partnameSB{ДИНАМИКА ОШИБКИ}
+\partnameSB{ТЕСТ ARROW \quad / \quad ДИНАМИКА ОШИБКИ}
 \begin{frame}{Локальная ошибка при сильном возбуждении}
 \small Внизу показан RMSE за последние 90 отсчётов, мВ. Обе сети с $D$, seed 42. Шкалы линейные.
 \par\centering\includegraphics[width=.74\linewidth]{fig/time.pdf}\par\raggedright
 \small В конце Arrow у pH в \hot{48–50\%} окон RMSE ниже 2 мВ. Максимум достигает \hot{42,5 мВ}.
 \end{frame}
 
-\partnameSB{ФРАГМЕНТ ARROW}
+\partnameSB{ТЕСТ ARROW \quad / \quad ФРАГМЕНТ ЗАПИСИ}
 \begin{frame}{Фазовое расхождение в окрестности пика}
 \small\textbf{Измерение $V_2$}\quad \textcolor{free}{Свободная + D}\quad \textcolor{fire}{pH + D}\quad \textcolor{sea}{Дуффинг с поправкой (ошибка)}\hfill seed 42
 \par\centering\includegraphics[width=.84\linewidth]{fig/peak.pdf}\par\raggedright
 \end{frame}
 
-\partnameSB{ДИАГНОСТИКА ПОСЛЕ ТЕСТА}
-\begin{frame}{Концентрация ошибки после больших отклонений}
-\begin{columns}[onlytextwidth,c]
-\column{.42\linewidth}
-\bigval{58 отсчётов}
-На Arrow измеренный $V_2$ выходит за границы подгонки.
-\medskip
-
-Берём каждый такой отсчёт и 44 следующих. Пересекающиеся окна объединяем.
-\column{.54\linewidth}
-\minihead{Доля точек Arrow}
-\begin{tikzpicture}
-\fill[fog] (0,0) rectangle (6,.4);
-\fill[sea] (0,0) rectangle (.1656,.4);
-\node[right] at (6,.2) {\bfseries 2,76\%};
-\end{tikzpicture}
-\medskip
-\minihead{Доля суммы квадратов ошибок}
-\begin{tikzpicture}
-\fill[fog] (0,0) rectangle (6,.4);
-\fill[fire] (0,0) rectangle (5.348,.4);
-\node[right] at (6,.2) {\bfseries 89,13\%};
-\end{tikzpicture}
-\noteSB{Медиана трёх долей у pH + D. У Дуффинга с поправкой в тех же окнах 15,22\%.}
-\end{columns}
+\partnameSB{ТЕСТ ARROW \quad / \quad АНАЛИЗ ОШИБОК}
+\begin{frame}{Ошибка pH сохраняется после выхода за диапазон}
+В \textbf{58 из 40\,425} точек теста измеренное напряжение $V_2$ оказалось ниже минимума или выше максимума обучающей выборки.
+\par\bigskip
+\centering
+\renewcommand{\arraystretch}{1.28}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{\textbf{Доля суммы квадратов ошибок}}\\
+\cmidrule(l){3-4}
+Участки теста & Доля точек & \hot{pH + D} & Дуффинг с поправкой\\
+\midrule
+Только сами превышения & 0,14\% & 2,94\% & 1,50\%\\
+С учётом следующих 8 точек & 0,78\% & 50,01\% & 8,96\%\\
+С учётом следующих 44 точек & 2,76\% & 89,13\% & 15,22\%\\
+\bottomrule
+\end{tabular*}
+\par\bigskip\raggedright
+\small Пересечения учтены один раз. Для pH показана медиана по трём запускам.
 \end{frame}
 
 \partnameSB{ОГРАНИЧЕНИЯ}
