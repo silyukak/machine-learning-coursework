@@ -339,15 +339,24 @@ pH &42&1,070 → 0,872&8,355 → 8,282&3,942 → 3,871\\
 \centering\includegraphics[height=6.3cm]{../results/figures/25_arrow_potentials.png}
 \end{frame}
 \partnameSB{РЕЗЕРВ \quad / \quad ОБУЧЕНИЕ}
-\begin{frame}{Чем различались условия обучения?}
-\minihead{Основная серия}
-10 эпох по 100 обновлений Adam. Батч из 256 окон, горизонт 36. Шаг свободной сети 0,001, сети потенциала 0,0003, параметров $b,\gamma$ 0,01. Совокупное время шести запусков каждой архитектуры составило 69 и 198 минут соответственно.
-\medskip
-\minihead{Дополнительная серия}
-Горизонт 72, две инициализации, восемь эпох. При сравнении первых восьми эпох по валидации увеличение горизонта не дало устойчивого улучшения для всех конфигураций.
-\medskip
-\minihead{Порядок проверки}
-Тестовые ошибки классических моделей были известны по пилотной серии. Состав моделей, веса, агрегация и seed 42 для иллюстраций зафиксированы до итоговой проверки Дуффинга и Neural ODE.
+\begin{frame}{Гиперпараметры основной серии}
+\centering
+\renewcommand{\arraystretch}{1.17}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lcc@{}}
+\toprule
+&\textcolor{free}{\textbf{Свободная Neural ODE}}&\hot{pH Neural ODE}\\
+\midrule
+Размеры слоёв MLP & $3\to16\to16\to1$ & $1\to16\to16\to1$\\
+Обучаемые параметры без $D$ / с $D$ & 353 / 354 & 322 / 323\\
+Шаг Adam для сети и $D$ & 0,001 & 0,0003\\
+Шаг Adam для $b,\gamma$ & — & 0,01\\
+Батч, история, горизонт & \multicolumn{2}{c}{256 окон по $50+36$ отсчётов}\\
+Бюджет на запуск & \multicolumn{2}{c}{10 эпох по 100 обновлений, float32}\\
+Время шести запусков & 69 минут & 198 минут\\
+\bottomrule
+\end{tabular*}
+\par\raggedright
+\band{Для каждой архитектуры два варианта $D$ и три seed (42, 43, 44). Одинаковое число обновлений, разные затраты времени на RTX 4060 Laptop GPU.}
 \end{frame}
 \partnameSB{РЕЗЕРВ \quad / \quad ВСЕ МОДЕЛИ}
 \begin{frame}{Как меняется локальная ошибка?}
@@ -355,5 +364,72 @@ pH &42&1,070 → 0,872&8,355 → 8,282&3,942 → 3,871\\
 \end{frame}
 \begin{frame}{Как воспроизводится пик отклика?}
 \centering\includegraphics[height=6.4cm]{../results/figures/24_arrow_peak_all.png}
+\end{frame}
+\partnameSB{РЕЗЕРВ \quad / \quad ОБУЧЕНИЕ}
+\begin{frame}{Как устроен один шаг Adam?}
+\minihead{Случайно выбираем 256 окон с возвращением из части подгонки}
+\begin{tikzpicture}
+\fill[sea] (0,0) rectangle (8.25,.84);
+\fill[ink] (8.29,0) rectangle (14.2,.84);
+\node[white] at (4.12,.42) {0–49 \quad история $V_2$};
+\node[white] at (11.24,.42) {50–85 \quad цель $V_2$};
+\node at (7.1,-.38) {Вход $V_1$ известен на всех 86 отсчётах};
+\end{tikzpicture}
+\begin{columns}[onlytextwidth,t]
+\column{.48\linewidth}
+\minihead{Как получить скорость в точке 49}
+По $Q_0,\dots,Q_3$ строим кубический полином и берём производную в точке 3. После 46 шагов оставляем расчётную скорость, а $Q_{49}=Y_{49}-DW_{49}$.
+\column{.48\linewidth}
+\minihead{Как оценить прогноз}
+Следующие 36 шагов выполняем без подстановки измеренного выхода. Усредняем квадраты ошибок в вольтах по всем окнам и шагам.
+\end{columns}
+\[
+\mathcal L=\frac{1}{256\cdot36}\sum_{i=1}^{256}\sum_{k=50}^{85}
+(\widehat V_{2,i,k}-V_{2,i,k})^2
+\]
+\end{frame}
+
+\begin{frame}{Как ошибка напряжения меняет форму потенциала?}
+\minihead{Прямой проход \quad / \quad один и тот же потенциал на всех шагах}
+\begin{tikzpicture}[>=stealth]
+\foreach \x/\lab in {1.15/{$U_\theta(Q)$},4.1/{$- \partial_Q U_\theta$},7.05/{RK4},10/{$\widehat V_2$},12.95/{$\mathcal L$}}{
+\node[fill=fog,minimum height=1cm,minimum width=2.3cm] at (\x,0) {\lab};}
+\foreach \x in {2.3,5.25,8.2,11.15}{\draw[->,thick,sea] (\x,0)--++(.61,0);}
+\draw[->,fire,very thick] (12.95,-.57)--(12.95,-.97)--(1.15,-.97)--(1.15,-.57);
+\node[fire] at (7.05,-1.34) {Обратный проход через прогноз и прогрев};
+\end{tikzpicture}
+\minihead{Две разные производные}
+При фиксированной координате производная силы по весам имеет вид
+\[
+F_\theta(Q)=-\frac{\partial U_\theta}{\partial Q}
+\qquad\Longrightarrow\qquad
+\frac{\partial F_\theta}{\partial\theta}=-\frac{\partial^2 U_\theta}{\partial\theta\,\partial Q}.
+\]
+\noteSB{PyTorch сохраняет граф производной при обучении (create\_graph=True). Затем loss.backward() учитывает и зависимость состояний от весов. Метки силы и энергии не нужны.}
+\end{frame}
+
+\begin{frame}{Почему выбрали веса четвёртой эпохи?}
+\textbf{Пример одного запуска}\quad pH Neural ODE + D, seed 42, горизонт 36
+\par\medskip
+\begin{columns}[onlytextwidth,c]
+\column{.57\linewidth}
+\minihead{Непрерывная валидация, RMSE в мВ}
+\begin{tikzpicture}[x=.74cm,y=.41cm,font=\footnotesize]
+\foreach \y in {0,2,4,6}{\draw[gray!30] (1,\y)--(10,\y);\node[left] at (1,\y) {\y};}
+\draw[ink] (1,7)--(1,0)--(10,0);
+\foreach \x in {1,...,10}{\node[below] at (\x,0) {\x};}
+\draw[thick,sea] plot[mark=*,mark size=1.6pt] coordinates {(1,6.727)(2,1.791)(3,.749)(4,.645)(5,.857)(6,.694)(7,.925)(8,.822)(9,.893)(10,.854)};
+\fill[fire] (4,.645) circle (3pt);
+\draw[fire,thick] (4,.645)--(4,3) node[above] {\bfseries 0,645};
+\node at (5.5,-1.25) {Эпоха};
+\end{tikzpicture}
+\column{.40\linewidth}
+\minihead{Критерий выбора}
+После каждых 100 обновлений моделируем подряд 12\,963 точки. Сохраняем первый минимум за 10 эпох.
+\medskip
+
+В конце обучения RMSE составил 0,854 мВ. На тест пошли веса эпохи 4.
+\end{columns}
+\band{К эпохе 4 получили $b=0{,}5216$, $c=0{,}0686$, $D=-0{,}0354$ при старте с $1$, $0{,}1$ и $0$.}
 \end{frame}
 \end{document}
