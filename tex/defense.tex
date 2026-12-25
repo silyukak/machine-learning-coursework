@@ -47,33 +47,35 @@
 {\color{teal!38!white}Преподаватели}\quad Валерия Волоха и Михаил Синько\par\vspace{12mm}
 \end{frame}}
 
-\partnameSB{АКТУАЛЬНОСТЬ \quad / \quad ИДЕНТИФИКАЦИЯ ДИНАМИЧЕСКИХ СИСТЕМ}
-\begin{frame}{Как предсказать колебания при новой нагрузке?}
-Например, как поведёт себя подвеска на более неровной дороге, если мы измеряли её отклик только при слабых колебаниях?
+\partnameSB{ПОСТАНОВКА ИССЛЕДОВАНИЯ}
+\begin{frame}{Сравнение архитектур Neural ODE}
+\minihead{Актуальность}
+Разные дифференциальные уравнения могут воспроизводить наблюдаемую траекторию с близкой точностью, но задавать разную динамику за пределами данных.
 \par\bigskip
-\begin{tikzpicture}[>=stealth]
-\node[fill=fog,minimum width=3.9cm,minimum height=1.3cm,align=center] at (1.95,0) {Измеряем\\нагрузку и отклик};
-\node[fill=ink,text=white,minimum width=5.1cm,minimum height=1.3cm,align=center] at (7.12,0) {Обучаем правую часть\\дифференциального уравнения};
-\node[fill=fog,minimum width=3.9cm,minimum height=1.3cm,align=center] at (12.3,0) {Решаем уравнение\\при новой нагрузке};
-\draw[->,thick,sea] (3.93,0)--(4.5,0);
-\draw[->,thick,sea] (9.74,0)--(10.27,0);
-\end{tikzpicture}
+\begin{columns}[onlytextwidth,t]
+\column{.47\linewidth}
+{\large\bfseries\color{free}Свободная Neural ODE}\par\smallskip
+По наблюдаемому отклику обучаем сеть, которая вычисляет ускорение.
+\column{.49\linewidth}
+{\large\bfseries\color{fire}Порт-гамильтонова Neural ODE}\par\smallskip
+В физически информированной модели обучаем потенциал при заданной структуре трения и входа.
+\end{columns}
 \par\bigskip
-\minihead{Физически информированная модель}
-Задаём, как действуют трение и внешний вход. Нейросеть учит потенциал, из которого получаем возвращающую силу.
+\minihead{Цель}
+Сопоставить восстановленную силу с физической моделью и сравнить точность архитектур при усилении возбуждения.
 \end{frame}
 
-\partnameSB{ОБЪЕКТ ИССЛЕДОВАНИЯ}
+\partnameSB{ЭКСПЕРИМЕНТАЛЬНАЯ СИСТЕМА}
 \begin{frame}{Осциллятор Дуффинга и его электронный аналог}
 \begin{columns}[onlytextwidth,c]
 \column{.48\linewidth}
-\minihead{Нелинейная пружина}
-При больших отклонениях жёсткость растёт. В модели Дуффинга сила содержит куб координаты.
+\minihead{Осциллятор Дуффинга}
+Нелинейный осциллятор с трением и внешним воздействием. Возвращающая сила зависит от координаты $Q$.
 \[
 F(Q)=-aQ-\beta Q^3
 \]
 \column{.48\linewidth}
-\minihead{Экспериментальная схема Silverbox [1]}
+\minihead{Электронная схема Silverbox [1]}
 \begin{tikzpicture}[x=1cm,y=1cm,>=stealth]
 \draw[->,sea,very thick] (0,0)--(1.7,0) node[midway,above] {$V_1(t)$};
 \filldraw[fill=fog,draw=sea,thick] (1.7,-.85) rectangle (4.65,.85);
@@ -81,11 +83,11 @@ F(Q)=-aQ-\beta Q^3
 \fill[ink] (3.55,-.33) rectangle (4.2,.33);
 \draw[->,ink,very thick] (4.65,0)--(6.45,0) node[midway,above] {$V_2(t)$};
 \end{tikzpicture}
-$V_1$ задаёт воздействие, $V_2$ отражает движение. Силу напрямую не измеряем.
+Измерены вход $V_1$ и отклик $V_2$. Потенциал и сила не измеряются.
 \end{columns}
 \par\bigskip
-\minihead{Вопрос исследования}
-Можно ли по двум напряжениям восстановить потенциал $U_\theta(Q)$ и предсказать отклик, если заранее не задавать кубическую форму силы?
+\minihead{Обоснование выбора}
+Модель Дуффинга даёт ориентир для сравнения сил. Разные режимы возбуждения Silverbox позволяют проверить перенос обеих архитектур.
 \end{frame}
 
 \partnameSB{ДАННЫЕ}
@@ -212,7 +214,7 @@ RMSE до и после поправки, оценённой на данных �
 \end{frame}
 
 \partnameSB{ФИЗИЧЕСКИ ИНФОРМИРОВАННЫЕ МОДЕЛИ}
-\begin{frame}{Поможет ли структура при сильном входе?}
+\begin{frame}{Параметризация уравнения движения}
 \begin{columns}[onlytextwidth,t]
 \column{.46\linewidth}
 {\large\bfseries\color{free}Свободная Neural ODE [3]}
@@ -284,20 +286,20 @@ NARX &1,082&1,070&3,298&1,784\\
 \end{frame}
 
 \partnameSB{ДИНАМИКА ОШИБКИ}
-\begin{frame}{На сильном входе ошибка растёт всплесками}
+\begin{frame}{Локальная ошибка при сильном возбуждении}
 \small Внизу показан RMSE за последние 90 отсчётов, мВ. Обе сети с $D$, seed 42. Шкалы линейные.
 \par\centering\includegraphics[width=.74\linewidth]{fig/time.pdf}\par\raggedright
 \small В конце Arrow у pH в \hot{48–50\%} окон RMSE ниже 2 мВ. Максимум достигает \hot{42,5 мВ}.
 \end{frame}
 
 \partnameSB{ФРАГМЕНТ ARROW}
-\begin{frame}{После пика заметен сдвиг фазы}
+\begin{frame}{Фазовое расхождение в окрестности пика}
 \small\textbf{Измерение $V_2$}\quad \textcolor{free}{Свободная + D}\quad \textcolor{fire}{pH + D}\quad \textcolor{sea}{Дуффинг с поправкой (ошибка)}\hfill seed 42
 \par\centering\includegraphics[width=.84\linewidth]{fig/peak.pdf}\par\raggedright
 \end{frame}
 
 \partnameSB{ДИАГНОСТИКА ПОСЛЕ ТЕСТА}
-\begin{frame}{Где сосредоточена ошибка pH с D?}
+\begin{frame}{Концентрация ошибки после больших отклонений}
 \begin{columns}[onlytextwidth,c]
 \column{.42\linewidth}
 \bigval{58 отсчётов}
@@ -324,7 +326,7 @@ NARX &1,082&1,070&3,298&1,784\\
 \end{frame}
 
 \partnameSB{ОГРАНИЧЕНИЯ}
-\begin{frame}{Как ведёт себя сила за пределами данных?}
+\begin{frame}{Асимптотика возвращающей силы}
 \begin{columns}[onlytextwidth,t]
 \column{.46\linewidth}
 \minihead{Наша сеть с активацией tanh}
@@ -346,7 +348,7 @@ NARX &1,082&1,070&3,298&1,784\\
 \end{frame}
 
 \partnameSB{ВЫВОДЫ}
-\begin{frame}{Что показала проверка гипотез?}
+\begin{frame}{Результаты проверки гипотез}
 \hyp{1}{Потенциал \quad / \quad косвенное подтверждение}{В диапазоне подгонки сила близка к модели Дуффинга. Истинная сила неизвестна.}
 \vspace{4mm}
 \hyp{2}{Перенос \quad / \quad подтверждено в основной серии}{На полном Arrow pH точнее свободной сети во всех шести парах. Кубическая NARX точнее обеих сетей.}
@@ -381,7 +383,7 @@ NARX &1,082&1,070&3,298&1,784\\
 Обучение по ошибке выхода на фрагментах. В работе начальное состояние оценивается без обучаемого энкодера.
 \end{frame}
 \partnameSB{РЕЗЕРВ \quad / \quad РАЗБРОС ПО ЗАПУСКАМ}
-\begin{frame}{Как меняется RMSE на Arrow при добавлении D?}
+\begin{frame}{Влияние прямой передачи на RMSE по запускам}
 \centering
 \renewcommand{\arraystretch}{1.3}
 \begin{tabular}{llrrr}
@@ -401,7 +403,7 @@ pH &42&1,070 → 0,872&8,355 → 8,282&3,942 → 3,871\\
 Слева без $D$, справа с $D$. Все значения в мВ.
 \end{frame}
 \partnameSB{РЕЗЕРВ \quad / \quad ПОТЕНЦИАЛ}
-\begin{frame}{Как меняется форма силы с добавлением D?}
+\begin{frame}{Восстановленная сила с D и без D}
 \centering\includegraphics[height=6.3cm]{../results/figures/25_arrow_potentials.png}
 \end{frame}
 \partnameSB{РЕЗЕРВ \quad / \quad ОБУЧЕНИЕ}
@@ -425,14 +427,14 @@ pH &42&1,070 → 0,872&8,355 → 8,282&3,942 → 3,871\\
 \band{Для каждой архитектуры два варианта $D$ и три seed (42, 43, 44). Одинаковое число обновлений, разные затраты времени на RTX 4060 Laptop GPU.}
 \end{frame}
 \partnameSB{РЕЗЕРВ \quad / \quad ВСЕ МОДЕЛИ}
-\begin{frame}{Как меняется локальная ошибка?}
+\begin{frame}{Динамика локальной ошибки на Arrow}
 \centering\includegraphics[height=6.4cm]{../results/figures/23_arrow_linear.png}
 \end{frame}
-\begin{frame}{Как воспроизводится пик отклика?}
+\begin{frame}{Прогнозы в окрестности максимума отклика}
 \centering\includegraphics[height=6.4cm]{../results/figures/24_arrow_peak_all.png}
 \end{frame}
 \partnameSB{РЕЗЕРВ \quad / \quad ОБУЧЕНИЕ}
-\begin{frame}{Как устроен один шаг Adam?}
+\begin{frame}{Обучающее окно и функция потерь}
 \minihead{Случайно выбираем 256 окон с возвращением из части подгонки}
 \begin{tikzpicture}
 \fill[sea] (0,0) rectangle (8.25,.84);
@@ -455,7 +457,7 @@ pH &42&1,070 → 0,872&8,355 → 8,282&3,942 → 3,871\\
 \]
 \end{frame}
 
-\begin{frame}{Как ошибка напряжения меняет форму потенциала?}
+\begin{frame}{Обратное распространение ошибки через интегратор}
 \minihead{Прямой проход \quad / \quad один и тот же потенциал на всех шагах}
 \begin{tikzpicture}[>=stealth]
 \foreach \x/\lab in {1.15/{$U_\theta(Q)$},4.1/{$- \partial_Q U_\theta$},7.05/{RK4},10/{$\widehat V_2$},12.95/{$\mathcal L$}}{
@@ -474,7 +476,7 @@ F_\theta(Q)=-\frac{\partial U_\theta}{\partial Q}
 \noteSB{PyTorch сохраняет граф производной при обучении (create\_graph=True). Затем loss.backward() учитывает и зависимость состояний от весов. Метки силы и энергии не нужны.}
 \end{frame}
 
-\begin{frame}{Почему выбрали веса четвёртой эпохи?}
+\begin{frame}{Выбор весов по валидационной ошибке}
 \textbf{Пример одного запуска}\quad pH Neural ODE + D, seed 42, горизонт 36
 \par\medskip
 \begin{columns}[onlytextwidth,c]
