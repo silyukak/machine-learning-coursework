@@ -1,0 +1,9 @@
+*.aux
+*.out
+*.xdv
+*.snm
+*.toc
+*.nav
+*.log
+*.fls
+*.fdb_latexmk
