@@ -47,3 +47,25 @@ def test_short_series_and_monitor(tmp_path, monkeypatch):
     assert "FINISHED" in render(root)
     assert json.loads((root/"aggregate.json").read_text())["free_with_D"]["values"]["42"] > 0
     assert "D" in json.loads((root/"trial-0000/steps.jsonl").read_text().splitlines()[-1])
+
+
+def test_stop_before_next_trial(tmp_path, monkeypatch):
+    pytest.importorskip("mlflow")
+    monkeypatch.chdir(tmp_path)
+    root = tmp_path/"extra"
+    root.mkdir()
+    (root/"STOP").touch()
+    monkeypatch.setattr(overnight, "load", lambda: (None, {}))
+    overnight.execute(root, list(overnight.paired_plan([45], 1)), 10)
+    assert "STOPPED" in render(root)
+    assert "Опыт 1" not in render(root)
+    assert not (root/"trial-0000").exists()
+
+
+def test_long_horizon_only_changes_window_and_epochs():
+    original = list(overnight.paired_plan([42, 43], 10))
+    longer = list(overnight.paired_plan([42, 43], 8, 72))
+    assert len(longer) == 8
+    for a, b in zip(original, longer, strict=True):
+        assert a.training.horizon == 36
+        assert replace(a, training=replace(a.training, epochs=8, horizon=72)) == b

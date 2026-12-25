@@ -15,14 +15,14 @@ from .neural import Oscillator
 from .search import Trial, run_trials
 
 
-def paired_plan(seeds, epochs):
+def paired_plan(seeds, epochs, horizon=36):
     defaults = {t.model: t for t in plan() if t.model_config["warmup"]
                 and t.training.learning_rate == .001}
     for seed in seeds:
         for direct in (False, True):
             for kind in ("ph", "free"):
                 base = defaults[kind]
-                cfg = replace(base.training, seed=seed, epochs=epochs,
+                cfg = replace(base.training, seed=seed, epochs=epochs, horizon=horizon,
                               learning_rate=.0003 if kind == "ph" else .001,
                               physical_lr=.01 if kind == "ph" else None)
                 yield Trial(kind, dict(base.model_config, feedthrough=direct), cfg)
@@ -70,8 +70,11 @@ def execute(root, trials, minutes):
         print(time.strftime("%H:%M:%S"), status, flush=True)
 
     def before(index, trial):
+        if (root/"STOP").exists():
+            return False
         # Оставляем время на полную валидацию и сводку.
         reserve = trial.training.epochs * (230 if trial.model == "ph" else 90)
+        reserve *= (trial.training.history + trial.training.horizon) / (trial.training.history + 36)
         if time.time()+reserve > state["deadline"]:
             return False
         # Блокировка night.lock исключает второй экземпляр этой серии.
@@ -105,7 +108,8 @@ def execute(root, trials, minutes):
                           data_sha256=MAT_SHA256, track=True, resume=True, before_trial=before)
         groups = aggregate(trials, rows)
         write_json(root/"aggregate.json", groups)
-        update("FINISHED" if len(rows) == len(trials) else "TIME_LIMIT")
+        partial = "STOPPED" if (root/"STOP").exists() else "TIME_LIMIT"
+        update("FINISHED" if len(rows) == len(trials) else partial)
         client, rid = start_run(root.name+"-summary", {"stage":"validation", "model":"summary",
                                                        "source":root.name})
         try:
@@ -131,9 +135,10 @@ if __name__ == "__main__":
     parser.add_argument("directory", type=Path)
     parser.add_argument("--epochs", type=int, required=True)
     parser.add_argument("--seeds", type=int, nargs="+", required=True)
+    parser.add_argument("--horizon", type=int, default=36)
     parser.add_argument("--minutes", type=int, default=350)
     args = parser.parse_args()
     args.directory.mkdir(exist_ok=True, parents=True)
     with (args.directory/"night.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        execute(args.directory, list(paired_plan(args.seeds, args.epochs)), args.minutes)
+        execute(args.directory, list(paired_plan(args.seeds, args.epochs, args.horizon)), args.minutes)

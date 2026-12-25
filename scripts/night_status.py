@@ -4,6 +4,7 @@ from datetime import datetime
 import json
 from pathlib import Path
 import statistics
+import subprocess
 import sys
 import time
 
@@ -47,8 +48,12 @@ def render(root, now=None):
         if row["status"] == "ok":
             times.setdefault(trial["model"], []).append(row["seconds"]/trial["training"]["epochs"])
     def estimate(t):
-        return statistics.median(times.get(t["model"], [SECONDS[t["model"]]]))*t["training"]["epochs"]
-    if n < total and state.get("status") not in {"TIME_LIMIT", "INTERRUPTED"}:
+        cfg = t["training"]
+        baseline = SECONDS[t["model"]] * (cfg["history"] + cfg["horizon"]) / (cfg["history"] + 36)
+        return statistics.median(times.get(t["model"], [baseline]))*cfg["epochs"]
+    if (root/"STOP").exists() and n < total:
+        msg.append("Получен STOP. Новые опыты не начнутся.")
+    if n < total and state.get("status") not in {"TIME_LIMIT", "INTERRUPTED", "STOPPED"}:
         trial = plan[n]
         cfg = trial["training"]
         folder = root/f"trial-{n:04d}"
@@ -56,7 +61,7 @@ def render(root, now=None):
         last = steps[-1] if steps else {}
         step = last.get("step", 0)
         batches = cfg["batches_per_epoch"]
-        msg.append(f'Опыт {n+1}/{total}   {label(trial)}   LR {cfg["learning_rate"]}   LR физики {cfg.get("physical_lr") or "—"}')
+        msg.append(f'Опыт {n+1}/{total}   {label(trial)}   H={cfg["horizon"]}   LR {cfg["learning_rate"]}   LR физики {cfg.get("physical_lr") or "—"}')
         if (folder/"config.json").exists():
             validation = step > len(epochs)*batches and step % batches == 0
             phase = "валидация / запись" if validation else "обучение"
@@ -91,12 +96,24 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", nargs="?", type=Path, default=DEFAULT)
     parser.add_argument("--watch", action="store_true", help="Обновлять экран каждые 10 секунд")
+    parser.add_argument("--both", action="store_true", help="Показать night01 и очередь night02")
     args = parser.parse_args()
     try:
         while True:
             if args.watch and sys.stdout.isatty():
                 print("\033[2J\033[H", end="")
-            print(render(args.directory), flush=True)
+            print(render(DEFAULT if args.both else args.directory), flush=True)
+            if args.both:
+                extra = DEFAULT.with_name("night02")
+                unit = subprocess.run(["systemctl", "--user", "is-active", "silverbox-extra.service"],
+                                      capture_output=True, text=True)
+                print("\nСлужба silverbox-extra •", unit.stdout.strip() or "статус недоступен")
+                if (extra/"plan.json").exists():
+                    print(render(extra), flush=True)
+                elif (extra/"STOP").exists():
+                    print("night02 • очередь отменена", flush=True)
+                elif unit.returncode == 0:
+                    print("night02 • в очереди после night01, завершено 0/8, горизонт 72", flush=True)
             if not args.watch:
                 break
             time.sleep(10)
